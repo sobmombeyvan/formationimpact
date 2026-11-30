@@ -245,6 +245,28 @@ async function sample(input, opts = {}) {
   return { text, truncated: false };
 }
 
+/* ---------- voix de Pixel (Gemini TTS via /api/tts) ---------- */
+const voiceCache = new Map();
+function authHeaders() {
+  let code = ""; try { code = localStorage.getItem("fd-access") || ""; } catch {}
+  return { "content-type": "application/json", "x-access-code": code };
+}
+function geminiVoice(text) {
+  if (voiceCache.has(text)) return voiceCache.get(text);
+  const p = (async () => {
+    const h = authHeaders();
+    if (configured && currentUser) h.authorization = "Bearer " + (await currentUser.getIdToken());
+    const r = await fetch("/api/tts", { method: "POST", headers: h, body: JSON.stringify({ text }) });
+    if (!r.ok) throw { code: r.status === 429 ? "rate_limited" : "unavailable" };
+    return URL.createObjectURL(await r.blob());
+  })();
+  voiceCache.set(text, p);
+  p.catch(() => voiceCache.delete(text));
+  if (voiceCache.size > 60) { const k = voiceCache.keys().next().value; voiceCache.delete(k); }
+  return p;
+}
+authReady.then(() => { window.FDVoice = { load: geminiVoice, prefetch: t => geminiVoice(t).catch(() => {}) }; });
+
 /* ---------- téléchargements ---------- */
 const downloads = {
   save: async ({ filename, data }) => {

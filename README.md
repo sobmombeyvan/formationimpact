@@ -21,7 +21,8 @@ vercel dev        # lance le site + l'assistant IA Gemini sur http://localhost:3
 ```
 
 ### Mode simple ou mode complet
-- **Mode simple (actif par défaut)** : code d'accès, 60 cours, Pixel qui parle et se promène, **assistant IA Gemini**, quiz, PDF, bouton « Rejoindre la réunion » (lien Zoom réglé par variables).
+- **Mode simple (actif par défaut)** : code d'accès, 60 cours, Pixel qui se promène, **tout en Gemini** : réponses de Pixel (`gemini-2.5-flash`) et **voix de Pixel** (synthèse vocale Gemini `gemini-2.5-flash-preview-tts`, voix « Puck »), quiz, PDF, bouton « Rejoindre la réunion » (lien Zoom réglé par variables).
+  Variables facultatives pour la voix : `GEMINI_TTS_MODEL`, `GEMINI_TTS_VOICE` (ex. Kore, Puck, Charon, Aoede).
   Pour mettre votre lien Zoom : ajoutez `VITE_MEETING_URL` (et `VITE_MEETING_ID`, `VITE_MEETING_PWD`) dans Vercel → Settings → Environment Variables, puis redéployez.
 - **Mode complet** : ajoutez Supabase (section 2 ci-dessous) pour activer les comptes, le chat, le cours en direct synchronisé, les questions transmises, le suivi et les comptes-rendus.
 
@@ -137,6 +138,8 @@ src/data/c*.js      Contenu des 60 séances
 src/data/x*.js      Contenu enrichi (histoires, exemples, pièges, 3e question)
 src/style.css       Styles
 api/ask.js          Fonction Vercel : assistant IA (Gemini)
+api/tts.js          Fonction Vercel : voix de Pixel (Gemini TTS)
+api/_auth.js        Contrôle d'accès commun (code ou compte)
 supabase.sql        Table, sécurité et temps réel Supabase
 ```
 

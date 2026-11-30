@@ -210,7 +210,7 @@ function renderLesson(p){
   $("speak").onclick=()=>{if(Voice.playing){stopNarr();if(S.teacher&&S.live&&S.live.active&&S.live.key===k)writeLive({pixel:{k,slide:S.slide,at:Date.now(),stop:true}})}else narrate(S.slide)};
   if($("pixAll"))$("pixAll").onclick=()=>{narrate(S.slide,{all:true});logEv("pixel",S.slide);toast(S.live&&S.live.active?"Pixel parle chez "+SN()+". Chez vous : sous-titres seulement, pour éviter l'écho dans l'appel.":"Pixel explique cette diapo sur vos deux écrans.")};
   $("auto").onchange=e=>{S.auto=e.target.checked;try{localStorage.setItem("fd-auto",S.auto?"1":"0")}catch(_){}};
-  $("rate").onchange=e=>{S.rate=+e.target.value;try{localStorage.setItem("fd-rate",S.rate)}catch(_){}if(S.tts&&S.tts.setRate)S.tts.setRate(S.rate).catch(()=>{})};
+  $("rate").onchange=e=>{S.rate=+e.target.value;if(Voice.audio)Voice.audio.playbackRate=S.rate;try{localStorage.setItem("fd-rate",S.rate)}catch(_){}if(S.tts&&S.tts.setRate)S.tts.setRate(S.rate).catch(()=>{})};
   if($("follow"))$("follow").onchange=e=>{S.follow=e.target.checked};
   if($("goLive"))$("goLive").onclick=async e=>{if(!isLive&&!meetFor(k))e.preventDefault();if(isLive)await writeLive({active:false});else{await writeLive({active:true,key:k,slide:S.slide,started:new Date().toISOString()});postSystem("Le cours « "+day.t+" » commence ! Rejoignez la réunion Zoom avec le bouton « Rejoindre ».")}route()};
   // interactions
@@ -253,7 +253,7 @@ function onLine(li){const c=cur;if(!c)return;const sl=c.slides[Voice.slide];if(!
   hl(Voice.starts[li]||0)}
 function talk(on){$("buddy").classList.toggle("talk",on);document.querySelectorAll("#tutorPix .pixel").forEach(p=>p.classList.toggle("talk",on));const b=$("speak");if(b)b.textContent=on?"⏸ Arrêter":"▶ Écouter Pixel";const s=$("sub");if(s)s.classList.toggle("playing",on)}
 function endNarr(){Voice.playing=false;clearInterval(Voice.timer);talk(false);const c=cur;if(c&&c.slides[Voice.slide]){c.slides[Voice.slide].classList.remove("narr")}hl(-1)}
-function stopNarr(){if(!Voice.playing)return;const m=Voice.mode;endNarr();if(m==="tts"&&S.tts)S.tts.stop().catch(()=>{});if(m==="web")try{speechSynthesis.cancel()}catch(e){}}
+function stopNarr(){if(!Voice.playing)return;const m=Voice.mode;endNarr();if(m==="gem"&&Voice.audio)try{Voice.audio.pause()}catch(e){}if(m==="tts"&&S.tts)S.tts.stop().catch(()=>{});if(m==="web")try{speechSynthesis.cancel()}catch(e){}}
 async function narrate(i,o){o=o||{};
   if(!cur)return;stopNarr();const lines=narr(cur.p,i);if(!lines.length)return;
   const liveHere=S.teacher&&S.live&&S.live.active&&S.live.key===cur.p.k;
@@ -267,6 +267,18 @@ async function narrate(i,o){o=o||{};
       else if(e&&e.code==="no_gesture"){Voice.mode="sim";simulate(lines,i);toast("Touchez la page une fois pour entendre la voix de Pixel.")}
       else if(e&&e.code!=="stopped"){Voice.mode="sim";simulate(lines,i)}}
     return}
+  if(window.FDVoice&&!Voice.noGem){Voice.mode="gem";
+    try{const url=await FDVoice.load(lines.join(" "));if(!Voice.playing||Voice.slide!==i||Voice.mode!=="gem")return;
+      const a=Voice.audio||(Voice.audio=new Audio());a.src=url;a.playbackRate=S.rate;
+      const total=lines.reduce((n,l)=>n+l.length+1,0);const bounds=[];let acc=0;lines.forEach(l=>{bounds.push(acc/total);acc+=l.length+1});
+      const totalW=Voice.starts[lines.length-1]+Voice.counts[lines.length-1];Voice.curLine=0;
+      a.ontimeupdate=()=>{if(Voice.mode!=="gem"||Voice.slide!==i||!a.duration)return;const f=a.currentTime/a.duration;let li=0;for(let j=0;j<bounds.length;j++)if(f>=bounds[j])li=j;
+        if(li!==Voice.curLine){Voice.curLine=li;onLine(li)}hl(Math.min(totalW-1,Math.floor(f*totalW)))};
+      a.onended=()=>{if(Voice.mode==="gem"&&Voice.slide===i)endNarr()};
+      await a.play();
+      if(cur&&i+1<cur.slides.length)FDVoice.prefetch(narr(cur.p,i+1).join(" "));
+      return}
+    catch(e){if(!Voice.playing||Voice.slide!==i)return;if(e&&e.name==="NotAllowedError"){Voice.mode="sim";simulate(lines,i);toast("Touchez la page une fois pour entendre la voix de Pixel.");return}}}
   if("speechSynthesis" in window){Voice.mode="web";
     try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices();Voice.frVoice=Voice.frVoice||vs.find(v=>/^fr/i.test(v.lang))||null;
       lines.forEach((t,j)=>{const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";if(Voice.frVoice)u.voice=Voice.frVoice;u.rate=S.rate;
@@ -520,9 +532,10 @@ $("cmX").onclick=()=>$("callMini").classList.add("hide");
 function sayPixel(text,px){stopNarr();const on=v=>{if(px)px.classList.toggle("talk",v)};
   const web=()=>{if(!("speechSynthesis" in window))return mime();try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;u.rate=S.rate;let started=false;u.onstart=()=>{started=true;on(true)};u.onend=u.onerror=()=>on(false);on(true);speechSynthesis.speak(u);setTimeout(()=>{if(!started&&!speechSynthesis.speaking){on(false);mime()}},2500)}catch(e){mime()}};
   const mime=()=>{on(true);clearTimeout(sayPixel.t);sayPixel.t=setTimeout(()=>on(false),Math.min(12000,text.length*55))};
+  if(window.FDVoice){stopSay();on(true);FDVoice.load(text).then(url=>{const a=sayPixel.a||(sayPixel.a=new Audio());a.src=url;a.playbackRate=S.rate;a.onended=()=>on(false);return a.play()}).catch(()=>{on(false);web()});return}
   if(S.tts){on(true);S.tts.speak(text,{language:"fr",voice:"airy",rate:S.rate}).then(()=>on(false)).catch(e=>{on(false);const c=e&&e.code;if(c==="stopped")return;if(c==="not_granted"){S.tts=null;mime();return}web()});return}
   web()}
-function stopSay(){try{if(S.tts&&S.tts.active&&S.tts.active())S.tts.stop().catch(()=>{})}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function stopSay(){try{sayPixel.a&&sayPixel.a.pause()}catch(e){}try{if(S.tts&&S.tts.active&&S.tts.active())S.tts.stop().catch(()=>{})}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 function showOnboarding(preview){const o=$("onb"),name=SN();$("onbPix").innerHTML=pixelSVG("wave");
   const title="Bienvenue, "+name+" !";let ci=0;$("onbT").innerHTML=title.split(" ").map(w=>`<span style="white-space:nowrap;animation:none">${[...w].map(c=>`<span style="animation-delay:${(.6+(ci++)*.045).toFixed(2)}s">${esc(c)}</span>`).join("")}</span>`).join(" ");
   $("onbP").textContent="Je suis Pixel, votre tuteur. Pendant 12 semaines, je vous accompagne avec votre enseignant. Laissez-moi vous faire visiter la plateforme : ça prend une minute.";
