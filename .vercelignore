@@ -1,0 +1,4 @@
+node_modules
+.env.local
+deploy-vercel.bat
+deploy-vercel.sh

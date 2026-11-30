@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formation Digitale</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top"><div class="tb">
+  <a class="brand" href="#accueil" aria-label="Accueil">
+    <svg width="36" height="36" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#0e3a2c"/><rect x="7" y="9" width="20" height="13" rx="3" fill="none" stroke="#c4ef6a" stroke-width="2"/><path d="M15 12.5v6l5-3z" fill="#c4ef6a"/><path d="M13 26h8" stroke="#c4ef6a" stroke-width="2" stroke-linecap="round"/></svg>
+    <b>Formation Digitale</b>
+  </a>
+  <span class="role" id="role">Apprenant</span>
+  <a class="btn ghost hide" id="navTeach" href="#enseignant" aria-label="Espace enseignant"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg><span class="lbl">Espace enseignant</span> <span class="badge hide" id="qBadge">0</span></a>
+  <button id="setBtn" aria-label="Paramètres" title="Paramètres"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="lbl">Paramètres</span></button>
+  <button id="classBtn" aria-label="Ouvrir la salle de classe"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 20 12z"/></svg><span class="lbl">Classe</span> <span class="badge hide" id="unread">0</span></button>
+  <button class="pri" id="aiBtn" aria-label="Ouvrir l'assistant IA"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span class="lbl">Demander à Pixel</span></button>
+</div></header>
+
+<main id="app"></main>
+
+<aside class="classroom" id="classroom" aria-label="Salle de classe">
+  <div class="chead">
+    <h3><i class="dot" id="liveDot"></i>Salle de classe <button class="ghost" id="classClose" aria-label="Fermer">✕</button></h3>
+    <div class="ppl"><div><i class="dot" id="dT"></i><span>Enseignant<small id="sT">hors ligne</small></span></div><div><i class="dot" id="dS"></i><span><span id="nS">Élève</span><small id="sS">hors ligne</small></span></div></div>
+    <div id="callBox"></div>
+    <div class="row" style="margin:0" id="classActs"></div>
+    <form class="zform hide" id="zForm"><b class="zt"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3z"/></svg> Partager une réunion Zoom</b>
+      <input id="zUrl" type="url" placeholder="Lien Zoom : https://us05web.zoom.us/j/…" required>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="zId" placeholder="ID de réunion (facultatif)" maxlength="40"><input id="zPwd" placeholder="Code secret (facultatif)" maxlength="40"></div>
+      <div style="display:flex;gap:8px"><button class="pri" style="flex:1">Envoyer dans le chat</button><button type="button" id="zCancel">Annuler</button></div></form>
+  </div>
+  <div class="msgs" id="chatList" aria-live="polite"></div>
+  <div class="typing" id="typing"></div>
+  <form class="cform" id="chatForm"><input id="chatIn" placeholder="Écrire un message…" autocomplete="off" maxlength="1000"><button class="pri" aria-label="Envoyer"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l15-7-5 15-2.5-6z"/></svg></button></form>
+</aside>
+
+<aside class="drawer" id="drawer" aria-label="Assistant IA">
+  <div class="dhead"><div class="pix" id="aiPix"></div><h3>Demande à Pixel</h3><span class="small muted" id="aiCtx"></span><button class="ghost" id="aiClose" aria-label="Fermer">✕</button></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="sugg" id="sugg"></div>
+  <form class="cform" id="aiForm"><input id="aiIn" placeholder="Posez votre question sur le cours…" autocomplete="off"><button class="pri" id="aiSend">Envoyer</button></form>
+</aside>
+<div class="toast hide" id="toast" role="status"></div>
+<div class="callmini hide" id="callMini" role="region" aria-label="Appel vidéo">
+  <div class="hd"><i class="dot live"></i><span id="cmT">Appel vidéo</span><button id="cmMin" aria-label="Réduire">–</button><button id="cmX" aria-label="Fermer">✕</button></div>
+  <div id="cmBody"><a class="btn" id="cmOpen" href="#" target="_blank" rel="noopener">Ouvrir l'appel</a><div id="cmDet"></div>
+    <details open><summary>Garder la vidéo Zoom dans un coin</summary><ol>
+      <li><b>Application Zoom</b> (ordinateur) : quand vous revenez sur le cours, Zoom affiche automatiquement une petite fenêtre vidéo flottante. Sinon, cliquez sur « Réduire » (⤡) en haut de la fenêtre Zoom.</li>
+      <li><b>Zoom dans le navigateur</b> : gardez Zoom et le cours côte à côte (Windows + ← et Windows + →).</li>
+      <li>Revenez sur cet onglet : les diapos, Pixel et le chat restent ici.</li></ol></details>
+    <details id="cmShare"><summary>Partager mon écran</summary><ol>
+      <li>Dans Zoom : bouton vert « Partager l'écran » en bas de la fenêtre.</li>
+      <li>Choisissez l'onglet « Formation Digitale » pour montrer les diapos, ou « Écran entier » pour une démonstration dans Canva ou CapCut.</li></ol></details></div>
+</div>
+<div class="onb hide" id="onb" role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="conf" id="conf" aria-hidden="true"></div><div class="onb-in"><div class="pix" id="onbPix"></div><h1 id="onbT"></h1><p id="onbP"></p><div class="row"><button class="pri" id="onbGo">▶ Commencer la visite</button><button class="ghost" id="onbSkip">Passer</button></div></div></div>
+<div class="modal hide" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="box">
+  <h3 id="setT">Paramètres <button class="ghost" id="setClose" aria-label="Fermer">✕</button></h3>
+  <label class="chk small" style="margin:4px 0 14px"><input type="checkbox" id="buddyOn"> Pixel se promène à l'écran</label>
+  <div id="setStudent"><p class="small muted" style="margin:0">Mode actuel : <strong>élève</strong>. Entrez le code enseignant pour ouvrir l'espace enseignant.</p>
+    <form id="pinForm"><label for="pinIn">Code enseignant</label><input id="pinIn" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"><p class="small" id="pinErr" style="color:var(--bad);min-height:1.4em;margin:6px 0 0"></p><div class="row" style="margin-top:6px"><button class="pri" style="flex:1">Valider</button></div></form></div>
+  <div id="setTeacher" class="hide"><p class="small muted" style="margin:0">Mode actuel : <strong>enseignant</strong>.</p>
+    <div class="row"><a class="btn pri" href="#enseignant" id="goTeach" style="flex:1">Ouvrir l'espace enseignant</a><button id="toStudent" style="flex:1">Passer en mode élève</button></div>
+    <form id="newPinForm"><label for="newPin">Changer le code enseignant</label><input id="newPin" class="pin" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="12" placeholder="••••"><div class="row" style="margin-top:8px"><button>Enregistrer le nouveau code</button></div></form></div>
+</div></div>
+<div id="buddy" aria-label="Pixel, votre tuteur" role="button" tabindex="0" title="Cliquez pour parler à Pixel"><div class="bwrap"><div class="bflip"><svg viewBox="0 0 200 260" aria-hidden="true">
+<defs>
+ <radialGradient id="bgHead" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#4fc08e"/><stop offset=".55" stop-color="#1f7a5a"/><stop offset="1" stop-color="#0d4433"/></radialGradient>
+ <radialGradient id="bgBody" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#45b483"/><stop offset=".6" stop-color="#1c6f52"/><stop offset="1" stop-color="#0c3d2e"/></radialGradient>
+ <linearGradient id="bgScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11372a"/><stop offset="1" stop-color="#05140f"/></linearGradient>
+ <radialGradient id="bgLime" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f2ffd0"/><stop offset=".5" stop-color="#c4ef6a"/><stop offset="1" stop-color="#7fae2a"/></radialGradient>
+ <radialGradient id="bgEye" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7f5c6"/></radialGradient>
+</defs>
+<ellipse class="bshadow" cx="100" cy="248" rx="46" ry="8" fill="#000" opacity=".18"/>
+<g class="bob">
+ <g class="legL"><rect x="74" y="200" width="16" height="34" rx="8" fill="#0f4a37"/><ellipse cx="80" cy="236" rx="15" ry="8" fill="url(#bgLime)"/></g>
+ <g class="legR"><rect x="110" y="200" width="16" height="34" rx="8" fill="#0f4a37"/><ellipse cx="120" cy="236" rx="15" ry="8" fill="url(#bgLime)"/></g>
+ <path d="M52 168 q-24 10 -26 34" stroke="#165a43" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="25" cy="204" r="11" fill="url(#bgLime)"/>
+ <g class="barmR"><path d="M148 166 q26 -6 34 -30" stroke="#165a43" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="183" cy="134" r="11" fill="url(#bgLime)"/></g>
+ <rect x="56" y="150" width="88" height="62" rx="28" fill="url(#bgBody)"/>
+ <ellipse cx="82" cy="164" rx="18" ry="7" fill="#fff" opacity=".18"/>
+ <rect x="76" y="168" width="48" height="24" rx="9" fill="url(#bgScreen)"/>
+ <g fill="#c4ef6a"><rect x="83" y="174" width="6" height="12" rx="2"/><rect x="93" y="172" width="6" height="16" rx="2"/><rect x="103" y="176" width="6" height="8" rx="2"/><rect x="113" y="173" width="6" height="14" rx="2"/></g>
+ <g class="bhead">
+  <rect x="24" y="44" width="152" height="118" rx="48" fill="url(#bgHead)"/>
+  <path d="M48 62 q22 -16 58 -16" stroke="#fff" stroke-opacity=".35" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <rect x="40" y="62" width="120" height="82" rx="34" fill="url(#bgScreen)"/>
+  <path d="M52 74 q30 -10 70 -4" stroke="#fff" stroke-opacity=".12" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <g class="beyes">
+   <ellipse cx="76" cy="96" rx="15" ry="17" fill="url(#bgEye)"/><ellipse cx="124" cy="96" rx="15" ry="17" fill="url(#bgEye)"/>
+   <g class="pup"><circle cx="76" cy="97" r="8" fill="#0b2a20"/><circle cx="124" cy="97" r="8" fill="#0b2a20"/><circle cx="79" cy="93" r="3" fill="#fff"/><circle cx="127" cy="93" r="3" fill="#fff"/></g>
+  </g>
+  <ellipse cx="56" cy="120" rx="8" ry="5" fill="#ff8fa3" opacity=".6"/><ellipse cx="144" cy="120" rx="8" ry="5" fill="#ff8fa3" opacity=".6"/>
+  <ellipse class="bmouth" cx="100" cy="124" rx="12" ry="4.5" fill="#c4ef6a"/>
+  <path d="M48 40 L100 16 L152 40 L100 62 Z" fill="#0b0f0d"/><path d="M60 38 L100 20" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+  <path d="M74 46 v14 q26 12 52 0 v-14 l-26 12z" fill="#1a201d"/>
+  <g class="tassel"><path d="M144 37 v26" stroke="#c4ef6a" stroke-width="3"/><circle cx="144" cy="66" r="5" fill="#c4ef6a"/></g>
+ </g>
+</g></svg></div></div></div>
+<div class="bbub hide" id="bbub" role="status" aria-live="polite"></div>
+<div id="spot" class="hide"></div>
+<div class="tour hide" id="tour" role="dialog" aria-live="polite"><div class="pix" id="tourPix"></div><div><h3 id="tourT"></h3><p id="tourX"></p></div><div class="row"><span class="n" id="tourN"></span><button class="ghost" id="tourSay" aria-label="Réécouter Pixel" title="Réécouter">🔊</button><button class="ghost" id="tourSkip">Quitter</button><button id="tourPrev" aria-label="Étape précédente">←</button><button class="pri" id="tourNext">Suivant →</button></div></div>
+<!-- Écran de connexion (Supabase) -->
+<div class="login hide" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
+  <form class="lg-box" id="loginForm">
+    <svg width="54" height="54" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#00a862"/><rect x="7" y="9" width="20" height="13" rx="2.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M15 12.5v6l5-3z" fill="#fff"/><path d="M13 26h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <h1 id="lgT">Formation Digitale</h1>
+    <p class="muted" style="margin:0">Connectez-vous pour accéder à votre classe.</p>
+    <label for="lgEmail">E-mail</label><input id="lgEmail" type="email" autocomplete="email" required>
+    <label for="lgPass">Mot de passe</label><input id="lgPass" type="password" autocomplete="current-password" required>
+    <p class="small" id="loginErr" style="color:var(--bad);min-height:1.4em;margin:8px 0 0"></p>
+    <button class="pri" id="lgBtn" style="width:100%;margin-top:6px">Se connecter</button>
+    <button type="button" class="ghost" id="lgForgot" style="width:100%;margin-top:8px">Mot de passe oublié</button>
+  </form>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
